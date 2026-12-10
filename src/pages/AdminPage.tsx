@@ -2579,7 +2579,7 @@ export default function AdminPage() {
         robots="noindex, nofollow"
       />
       <Navbar />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow w-full">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8 flex-grow">
         
         {/* Professional Header Panel */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-8 relative overflow-hidden">
@@ -6995,7 +6995,7 @@ export default function AdminPage() {
         )}
           </div> {/* Closes right workspace lg:col-span-9 */}
         </div> {/* Closes master workspace grid */}
-      </div> {/* Closes main container max-w-7xl */}
+      </div> {/* Closes main full-width container */}
 
       {/* Verification Vault Modal */}
       {vaultSelectedDocs && (
@@ -7387,7 +7387,7 @@ export default function AdminPage() {
       )}
 
       <footer className="py-12 border-t border-gray-100 bg-white">
-        <div className="max-w-7xl mx-auto px-4 text-center">
+        <div className="w-full px-4 sm:px-6 lg:px-10 text-center">
           <p className="text-gray-400 text-xs font-bold uppercase tracking-widest">
             GoDriveify Academy Management System &copy; {new Date().getFullYear()}
           </p>
