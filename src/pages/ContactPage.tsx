@@ -192,6 +192,7 @@ export default function ContactPage() {
         title="Contact Us & Driving Course Registration | GoDriveify"
         description="Connect with Faisalabad's top driving school. Book lessons, find our location on Millat Road, call 03097666928, or submit our online registration form."
         keywords="contact driving school Faisalabad, register driving classes, female driving instructor booking, learn driving school address Pakistan"
+        canonical="https://godriveify.com/contact"
         schema={contactSchema}
       />
       <Navbar />

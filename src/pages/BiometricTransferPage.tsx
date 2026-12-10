@@ -497,8 +497,18 @@ export default function BiometricTransferPage() {
   return (
     <>
       <SEO 
-        title={lang === 'en' ? 'Biometric Vehicle Transfer & Fee Estimator - Punjab Excise 2026' : 'بائیومیٹرک وہیکل ٹرانسفر فیس کیلکولیٹر - گو ڈرائیو آئی'}
-        description={lang === 'en' ? 'Calculate dynamic Punjab Excise biometric vehicle & bike transfer fees instantly. Includes live Filer/Non-Filer toggles, interactive step-by-step PAK-ID NADRA simulation, and post-dispatch dispatch tracking.' : 'پنجاب میں گاڑیوں اور موٹر سائیکلوں کے بائیومیٹرک ٹرانسفر اور ایکسائز فیس کا فوری آن لائن تخمینہ۔ نادرا کی تصدیقی موبائل ایپ گائیڈ۔'}
+        title={lang === 'en' ? 'Biometric Vehicle Transfer & Fee Estimator - Punjab Excise 2026 | GoDriveify' : 'بائیومیٹرک وہیکل ٹرانسفر فیس کیلکولیٹر - گو ڈرائیو آئی'}
+        description={lang === 'en' ? 'Calculate dynamic Punjab Excise biometric vehicle & bike transfer fees instantly. Includes live Filer/Non-Filer toggles, interactive step-by-step PAK-ID NADRA simulation, and post-dispatch tracking.' : 'پنجاب میں گاڑیوں اور موٹر سائیکلوں کے بائیومیٹرک ٹرانسفر اور ایکسائز فیس کا فوری آن لائن تخمینہ۔ نادرا کی تصدیقی موبائل ایپ گائیڈ۔'}
+        keywords="biometric vehicle transfer Punjab, Punjab excise transfer fee calculator, e-pay Punjab vehicle transfer, PAK-ID NADRA biometric verification"
+        canonical="https://godriveify.com/biometric-transfer"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "name": "GoDriveify Punjab Biometric Vehicle Transfer Fee Calculator",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "All",
+          "url": "https://godriveify.com/biometric-transfer"
+        }}
       />
       <Navbar />
 

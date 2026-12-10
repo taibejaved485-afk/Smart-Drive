@@ -275,6 +275,20 @@ export default function ServicesPage() {
       <SEO 
         title="Premium Vehicle Services & Driving School | GoDriveify Faisalabad"
         description="Comprehensive services covering Faisalabad's top driving school academy, dual-clutch car rental pipeline, and zero-commission verified direct car selling."
+        keywords="driving school services Faisalabad, female driving instructor services, car rental fleet Faisalabad, direct car sale Pakistan"
+        canonical="https://godriveify.com/services"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          "name": "GoDriveify Driving Lessons, Car Rentals & Vehicle Services",
+          "provider": {
+            "@type": "LocalBusiness",
+            "name": "GoDriveify Driving School",
+            "url": "https://godriveify.com/"
+          },
+          "areaServed": "Faisalabad, Punjab, Pakistan",
+          "url": "https://godriveify.com/services"
+        }}
       />
       <Navbar />
 

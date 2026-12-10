@@ -140,7 +140,17 @@ async function setupVite() {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
 
-    app.get(SPA_ROUTE_PATTERN, (_req, res) => {
+    app.get(SPA_ROUTE_PATTERN, (req, res) => {
+      const slug = req.path.replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (slug) {
+        const seoPagePath = path.join(distPath, "_seo", `${slug}.html`);
+        res.sendFile(seoPagePath, (err) => {
+          if (err) {
+            res.sendFile(path.join(distPath, "index.html"));
+          }
+        });
+        return;
+      }
       res.sendFile(path.join(distPath, "index.html"));
     });
 

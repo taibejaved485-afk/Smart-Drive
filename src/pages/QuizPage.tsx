@@ -1587,6 +1587,7 @@ export default function QuizPage() {
         title="Students Driving Theory Quiz | GoDriveify"
         description="Verify your theoretical highway rules, road safety regulations, and defensive driving preparedness with GoDriveify Faisalabad interactive testing suite."
         keywords="driving test Pakistan, traffic sign quiz Faisalabad, driving license prep, defensive driving quiz"
+        canonical="https://godriveify.com/quiz"
         schema={quizSchema}
       />
       <Navbar />

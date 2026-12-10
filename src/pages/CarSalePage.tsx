@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import SEO from '../components/SEO';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { ShieldCheck, Tag, Car, MapPin, Gauge, Search, Fuel, Calendar, Phone, CheckCircle, HelpCircle, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -99,8 +100,23 @@ export default function CarSalePage() {
     return matchesSearch && matchesCity && matchesTrans;
   });
 
+  const carSaleSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Verified Cars For Sale Directly From Owners | GoDriveify",
+    "description": "Buy verified manual and automatic cars directly from local owners in Faisalabad and across Pakistan with zero commission.",
+    "url": "https://godriveify.com/car-sale"
+  };
+
   return (
     <div className="font-sans text-slate-800 bg-[#fafafa] min-h-screen">
+      <SEO
+        title="Verified Cars For Sale Directly From Owners | GoDriveify"
+        description="Buy or sell verified used cars in Faisalabad and Pakistan directly from owners with zero commission on GoDriveify."
+        keywords="cars for sale Faisalabad, buy used car direct owner Pakistan, zero commission car sale, verified cars GoDriveify"
+        canonical="https://godriveify.com/car-sale"
+        schema={carSaleSchema}
+      />
       <Navbar />
 
       {/* Hero Header Banner */}

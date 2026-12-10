@@ -2,8 +2,9 @@
 User-agent: *
 Allow: /
 
-# Exclude Admin areas
+# Exclude internal and admin areas
 Disallow: /admin
+Disallow: /_seo/
 
 # Sitemap Location
-Sitemap: https://smartdrivefd.com/sitemap.xml
+Sitemap: https://godriveify.com/sitemap.xml

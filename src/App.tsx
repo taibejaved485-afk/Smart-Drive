@@ -3,27 +3,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import WhatsAppButton from './components/WhatsAppButton';
 import HomePage from './HomePage';
-import BlogPage from './pages/BlogPage';
-import AdminPage from './pages/AdminPage';
-import FAQPage from './pages/FAQPage';
-import AboutPage from './pages/AboutPage';
-import ContactPage from './pages/ContactPage';
-import PricingPage from './pages/PricingPage';
-import ServicesPage from './pages/ServicesPage';
-import Programs from './pages/ServicesPage'; // alias if referenced
-import RentalsPage from './pages/RentalsPage';
-import CarSalePage from './pages/CarSalePage';
-import QuizPage from './pages/QuizPage';
-import BiometricTransferPage from './pages/BiometricTransferPage';
-import NotFoundPage from './pages/NotFoundPage';
 import BackToTopButton from './components/BackToTopButton';
 import { ToastProvider } from './components/Toast';
 import AppPreloader from './components/AppPreloader';
+
+const BlogPage = lazy(() => import('./pages/BlogPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const FAQPage = lazy(() => import('./pages/FAQPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const ServicesPage = lazy(() => import('./pages/ServicesPage'));
+const RentalsPage = lazy(() => import('./pages/RentalsPage'));
+const CarSalePage = lazy(() => import('./pages/CarSalePage'));
+const QuizPage = lazy(() => import('./pages/QuizPage'));
+const BiometricTransferPage = lazy(() => import('./pages/BiometricTransferPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 export default function App() {
   const [showPreloader, setShowPreloader] = useState(true);
@@ -33,6 +33,7 @@ export default function App() {
       {showPreloader && <AppPreloader onComplete={() => setShowPreloader(false)} />}
       <BrowserRouter>
         <ScrollToTop />
+        <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/blog" element={<BlogPage />} />
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/biometric-transfer" element={<BiometricTransferPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+        </Suspense>
         <WhatsAppButton />
         <BackToTopButton />
       </BrowserRouter>

@@ -255,6 +255,7 @@ export default function PricingPage() {
         title="Driving School Fees & Lesson Packages | GoDriveify"
         description="Check out our low-cost manual & automatic driving school pricing plans in Faisalabad. Learn in a high-end Honda Civic starting from 15,000 PKR only."
         keywords="driving school fee Faisalabad, car driving class packages, heavy bike license course rates, cheap driving instructor cost, automatic car lesson prices Punjab"
+        canonical="https://godriveify.com/pricing"
         schema={pricingSchema}
       />
       <Navbar />
@@ -264,7 +265,7 @@ export default function PricingPage() {
       <section className="relative py-24 bg-gray-950 text-white overflow-hidden bg-[url('https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=2670&auto=format&fit=crop')] bg-cover bg-center">
         <div className="absolute inset-0 bg-gray-950/80"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">Pricing</h1>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-6">Driving Course Pricing & Packages</h1>
           <p className="text-gray-400">Home / Pricing</p>
         </div>
       </section>

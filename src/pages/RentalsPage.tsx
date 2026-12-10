@@ -511,7 +511,7 @@ export default function RentalsPage() {
 
   const schema = {
     "@context": "https://schema.org",
-    "@type": "ProductCollection",
+    "@type": "CollectionPage",
     "name": "GoDriveify Car Rental Fleet Pakistan",
     "description": "Rent premium Honda Civic, Toyota Yaris, or Suzuki Swift manual or automatic cars for practice sessions, driving test preparation, or personal travel in Lahore, Faisalabad, Islamabad, and Karachi.",
     "url": "https://godriveify.com/rentals"
@@ -523,6 +523,7 @@ export default function RentalsPage() {
         title="Rent a Car for Driving Practice & Travel | GoDriveify"
         description="Browse our luxury and economy manual/automatic car rental fleet in Faisalabad, Lahore, Islamabad, and Karachi. High-end rentals starting from 5,500 PKR with smooth booking."
         keywords="car rental for driving test, rent car Faisalabad, rent driving practice car Lahore, automatic car rental Islamabad, manual transmission car rent, car rental packages Pakistan"
+        canonical="https://godriveify.com/rentals"
         schema={schema}
       />
       <Navbar />

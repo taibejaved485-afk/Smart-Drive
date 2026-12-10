@@ -267,7 +267,7 @@ export default function BlogPage() {
 
   const dummyBilingualData = {
     id: 1,
-    featured_image: selectedPost?.imageUrl || "/path-to-card-image.jpg",
+    featured_image: selectedPost?.imageUrl || "https://godriveify.com/static/godriveify-logo.jpg",
     author: selectedPost?.author || "Admin",
     date: selectedPost?.date || "June 17, 2026",
     time: "12:30 PM",
@@ -322,6 +322,7 @@ export default function BlogPage() {
         <SEO 
           title={`${activeTitle} | GoDriveify Blog`}
           description={selectedPost.excerpt || "Read our latest safe driving guide."}
+          canonical="https://godriveify.com/blog"
           ogImage={selectedPost.imageUrl}
         />
         <Navbar />
@@ -498,6 +499,7 @@ export default function BlogPage() {
         title="Driving Tips, Guides & Road Safety Blog | GoDriveify"
         description="Learn safe driving with expert tips and tutorials. We post practical guides on road tests, parallel parking, and traffic rules in Faisalabad, Pakistan."
         keywords="learn car guide, defensive driver tips Pakistan, parallel parking how-to, heavy bike tricks, female driver guidelines"
+        canonical="https://godriveify.com/blog"
         schema={blogSchema}
       />
       <Navbar />

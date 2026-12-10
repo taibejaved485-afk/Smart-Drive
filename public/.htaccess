@@ -7,10 +7,20 @@
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Internally rewrite known client-side SPA routes to /index.html (HTTP 200, URL preserved)
-  # Unknown routes and missing static assets fall through to a genuine HTTP 404 response
-  RewriteRule ^(services|pricing|contact|blog|faq|about|rentals|car-sale|quiz|programs|biometric-transfer|admin)/?$ /index.html [L,NC]
+  # Internally rewrite known public SPA routes to their route-specific SEO HTML snapshots (HTTP 200, URL preserved)
+  RewriteRule ^services/?$ /_seo/services.html [L,NC]
+  RewriteRule ^programs/?$ /_seo/programs.html [L,NC]
+  RewriteRule ^pricing/?$ /_seo/pricing.html [L,NC]
+  RewriteRule ^contact/?$ /_seo/contact.html [L,NC]
+  RewriteRule ^blog/?$ /_seo/blog.html [L,NC]
+  RewriteRule ^faq/?$ /_seo/faq.html [L,NC]
+  RewriteRule ^about/?$ /_seo/about.html [L,NC]
+  RewriteRule ^rentals/?$ /_seo/rentals.html [L,NC]
+  RewriteRule ^car-sale/?$ /_seo/car-sale.html [L,NC]
+  RewriteRule ^quiz/?$ /_seo/quiz.html [L,NC]
+  RewriteRule ^biometric-transfer/?$ /_seo/biometric-transfer.html [L,NC]
+  RewriteRule ^admin/?$ /_seo/admin.html [L,NC]
 </IfModule>
 
-# Serve a clean GoDriveify 404 page while preserving genuine HTTP 404 status
+# Serve a clean GoDriveify 404 page while preserving genuine HTTP 404 status for nonexistent pages and missing assets
 ErrorDocument 404 /404.html

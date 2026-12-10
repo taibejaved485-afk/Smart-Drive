@@ -12,6 +12,7 @@ export default function NotFoundPage() {
       <SEO
         title="404 - Page Not Found | GoDriveify"
         description="The page you requested could not be found on GoDriveify."
+        robots="noindex, nofollow"
       />
       <Navbar />
       <main className="flex-1 flex items-center justify-center px-4 py-28">

@@ -38,6 +38,7 @@ export default function FAQPage() {
         title="Driving School FAQ - Questions & Answers | GoDriveify"
         description="Got driving questions? Find answers on learner permits, course duration, refunds, and driver test preparation at Faisalabad's GoDriveify driving academy."
         keywords="driving school queries Faisalabad, learner permit age limit Pakistan, heavy bike training rules, fast track driving course FAQ"
+        canonical="https://godriveify.com/faq"
         schema={faqSchema}
       />
       <Navbar />
@@ -50,7 +51,7 @@ export default function FAQPage() {
       >
         <div className="absolute inset-0 bg-gray-900/70"></div>
         <div className="relative z-10 text-center">
-            <h1 className="text-3xl sm:text-5xl font-bold mb-4">FAQ</h1>
+            <h1 className="text-3xl sm:text-5xl font-bold mb-4">Driving School &amp; License FAQs</h1>
             <p className="text-sm font-medium tracking-widest uppercase">Home &rsaquo; FAQ</p>
         </div>
       </section>

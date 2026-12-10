@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import CTABanner from '../components/CTABanner';
+import SEO from '../components/SEO';
 import AdminOnboardingTour from '../components/AdminOnboardingTour';
 import { Edit, Trash2, Upload, Image as ImageIcon, Plus, X, ArrowLeft, Save, Sparkles, Check, Globe, Copy, ShieldAlert, Mail, AlertCircle, FileSpreadsheet, Car, Sliders, Clock, CheckCircle2, ShieldCheck, Search, ChevronDown, Tag, Bold, Italic, Underline, Link as LinkIcon, AlignLeft, AlignCenter, AlignRight, List, ListOrdered, BookOpen, User, Calendar, Zap, UserCheck, Users, Pilcrow, Star, GripVertical, ArrowUp, ArrowDown, HelpCircle, MessageSquare, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -2378,6 +2379,12 @@ export default function AdminPage() {
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-red-50 to-gray-100 flex items-center justify-center p-4">
+        <SEO
+          title="Admin Portal | GoDriveify"
+          description="GoDriveify administration portal."
+          canonical="https://godriveify.com/admin"
+          robots="noindex, nofollow"
+        />
         <form onSubmit={handleLogin} className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-sm border border-[#FF7112]/20">
           <div className="text-center mb-8">
             <div className="bg-[#FF7112]/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-[#FF7112]">
@@ -2455,6 +2462,12 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-slate-50/50 flex flex-col">
+      <SEO
+        title="Admin Portal | GoDriveify"
+        description="GoDriveify administration portal."
+        canonical="https://godriveify.com/admin"
+        robots="noindex, nofollow"
+      />
       <Navbar />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow w-full">
         

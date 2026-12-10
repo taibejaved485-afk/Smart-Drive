@@ -44,10 +44,16 @@ export default function HomePage() {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://godriveify.com/#website",
+        "name": "GoDriveify",
+        "url": "https://godriveify.com/"
+      },
+      {
         "@type": "LocalBusiness",
         "@id": "https://godriveify.com/#localbusiness",
         "name": "GoDriveify Driving School",
-        "image": "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=600&auto=format&fit=crop",
+        "image": "https://godriveify.com/static/godriveify-logo.jpg",
         "telephone": "03097666928",
         "email": "info@godriveify.com",
         "hasMap": "https://maps.google.com/?q=GoDriveify+Driving+School+Millat+Road+Millat+Town+Faisalabad+Punjab+Pakistan",
@@ -108,6 +114,7 @@ export default function HomePage() {
         title="Male & Female Driving School & Car Rentals | GoDriveify"
         description="Faisalabad's top dual-platform: Learn physical manual & automatic driving with certified instructors OR rent verified cars directly from verified local owners."
         keywords="driving school Faisalabad, female driving instructor, rent a car Faisalabad, car rentals Pakistan, peer-to-peer car hire, automatic driving class, manual driving lessons"
+        canonical="https://godriveify.com/"
         schema={homeSchema}
       />
       <Navbar />

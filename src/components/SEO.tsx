@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
 
+const SITE_ORIGIN = 'https://godriveify.com';
+const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/static/godriveify-logo.jpg`;
+
 interface SEOProps {
   title: string;
   description: string;
@@ -7,7 +10,24 @@ interface SEOProps {
   canonical?: string;
   ogImage?: string;
   ogType?: string;
+  robots?: string;
   schema?: Record<string, any> | Record<string, any>[];
+}
+
+function resolveCanonicalUrl(canonical?: string): string {
+  if (canonical) return canonical;
+  if (typeof window === 'undefined') return `${SITE_ORIGIN}/`;
+  const cleanPath =
+    window.location.pathname === '/'
+      ? '/'
+      : window.location.pathname.replace(/\/+$/, '');
+  return `${SITE_ORIGIN}${cleanPath}`;
+}
+
+function resolveOgImage(ogImage?: string): string {
+  if (!ogImage) return DEFAULT_OG_IMAGE;
+  if (/^https?:\/\//i.test(ogImage)) return ogImage;
+  return `${SITE_ORIGIN}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
 }
 
 export default function SEO({
@@ -15,14 +35,18 @@ export default function SEO({
   description,
   keywords,
   canonical,
-  ogImage = "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=600&auto=format&fit=crop",
-  ogType = "website",
-  schema
+  ogImage,
+  ogType = 'website',
+  robots = 'index, follow',
+  schema,
 }: SEOProps) {
   useEffect(() => {
+    const resolvedCanonical = resolveCanonicalUrl(canonical);
+    const resolvedImage = resolveOgImage(ogImage);
+
     // 1. Dynamic document title
     document.title = title;
-    
+
     // Helper function to update/create meta tags dynamically
     const updateMeta = (name: string, content: string, isProperty = false) => {
       const searchAttr = isProperty ? 'property' : 'name';
@@ -35,8 +59,9 @@ export default function SEO({
       element.setAttribute('content', content);
     };
 
-    // 2. Base Description & Keywords SEO
+    // 2. Base Description, Keywords & Robots SEO
     updateMeta('description', description);
+    updateMeta('robots', robots);
     if (keywords) {
       updateMeta('keywords', keywords);
     }
@@ -44,13 +69,14 @@ export default function SEO({
     // 3. Open Graph (OG) Facebook & Telegram optimization
     updateMeta('og:title', title, true);
     updateMeta('og:description', description, true);
-    updateMeta('og:image', ogImage, true);
+    updateMeta('og:image', resolvedImage, true);
     updateMeta('og:type', ogType, true);
+    updateMeta('og:url', resolvedCanonical, true);
 
     // 4. Twitter optimization
     updateMeta('twitter:title', title);
     updateMeta('twitter:description', description);
-    updateMeta('twitter:image', ogImage);
+    updateMeta('twitter:image', resolvedImage);
 
     // 5. Canonical link tag configuration
     let linkElement = document.querySelector('link[rel="canonical"]');
@@ -59,7 +85,7 @@ export default function SEO({
       linkElement.setAttribute('rel', 'canonical');
       document.head.appendChild(linkElement);
     }
-    linkElement.setAttribute('href', canonical || window.location.href);
+    linkElement.setAttribute('href', resolvedCanonical);
 
     // 6. JSON-LD Structured Data Schema Insertion
     const existingSchema = document.getElementById('seo-schema-jsonld');
@@ -77,12 +103,12 @@ export default function SEO({
 
     // Cleanup schemas on page transitions
     return () => {
-      const exisitingSchemaOnUnmount = document.getElementById('seo-schema-jsonld');
-      if (exisitingSchemaOnUnmount) {
-        exisitingSchemaOnUnmount.remove();
+      const existingSchemaOnUnmount = document.getElementById('seo-schema-jsonld');
+      if (existingSchemaOnUnmount) {
+        existingSchemaOnUnmount.remove();
       }
     };
-  }, [title, description, keywords, canonical, ogImage, ogType, schema]);
+  }, [title, description, keywords, canonical, ogImage, ogType, robots, schema]);
 
   return null;
 }

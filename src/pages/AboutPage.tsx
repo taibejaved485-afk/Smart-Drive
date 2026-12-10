@@ -207,6 +207,7 @@ export default function AboutPage() {
         title="About Our Driving School in Faisalabad | GoDriveify"
         description="Learn more about GoDriveify Driving School. We are Faisalabad's highly-rated educational institution with dedicated courses for manual & automatic vehicles."
         keywords="about driving school, learn manual driving Faisalabad, professional driving lessons, certified car instructors Pakistan, defensive driving training, female driving school history"
+        canonical="https://godriveify.com/about"
         schema={aboutSchema}
       />
       <Navbar />
@@ -220,7 +221,7 @@ export default function AboutPage() {
         <div className="absolute inset-0 bg-gray-900/40" />
         <div className="relative z-10 text-center px-4">
           <ScrollReveal direction="down">
-            <h1 className="text-4xl sm:text-5xl font-bold mb-4 font-display">About Us</h1>
+            <h1 className="text-3xl sm:text-5xl font-bold mb-4 font-display">About GoDriveify Driving School</h1>
           </ScrollReveal>
           <ScrollReveal direction="up" delay={0.2}>
             <p className="text-xs sm:text-sm font-medium tracking-widest uppercase">
