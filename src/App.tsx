@@ -20,6 +20,7 @@ import RentalsPage from './pages/RentalsPage';
 import CarSalePage from './pages/CarSalePage';
 import QuizPage from './pages/QuizPage';
 import BiometricTransferPage from './pages/BiometricTransferPage';
+import NotFoundPage from './pages/NotFoundPage';
 import BackToTopButton from './components/BackToTopButton';
 import { ToastProvider } from './components/Toast';
 import AppPreloader from './components/AppPreloader';
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="/car-sale" element={<CarSalePage />} />
             <Route path="/quiz" element={<QuizPage />} />
             <Route path="/biometric-transfer" element={<BiometricTransferPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         <WhatsAppButton />
         <BackToTopButton />

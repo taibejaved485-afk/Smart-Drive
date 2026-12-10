@@ -7,7 +7,12 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+
+const SPA_ROUTE_PATTERN =
+  /^\/(?:(?:services|pricing|contact|blog|faq|about|rentals|car-sale|quiz|programs|biometric-transfer|admin)\/?)?$/i;
+
+const STATIC_ASSET_EXT_PATTERN = /\.[a-z0-9]{1,8}$/i;
 
 // Lazy initialization for Gemini
 let aiInstance: GoogleGenAI | null = null;
@@ -118,6 +123,11 @@ Ensure your response is valid JSON matching this schema: {"subject": "string", "
   }
 });
 
+// Catch unmatched /api/* endpoints before SPA fallback
+app.all("/api/*", (_req, res) => {
+  res.status(404).json({ error: "API route not found" });
+});
+
 // Vite middleware setup
 async function setupVite() {
   if (process.env.NODE_ENV !== "production") {
@@ -127,10 +137,28 @@ async function setupVite() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+
+    app.get(SPA_ROUTE_PATTERN, (_req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+
+    app.use((req, res) => {
+      if (
+        req.path.startsWith("/assets/") ||
+        req.path.startsWith("/static/") ||
+        STATIC_ASSET_EXT_PATTERN.test(req.path)
+      ) {
+        res.status(404).type("text/plain").send("Not Found");
+        return;
+      }
+
+      res.status(404).sendFile(path.join(distPath, "404.html"), (err) => {
+        if (err) {
+          res.status(404).type("text/plain").send("404 - Page Not Found");
+        }
+      });
     });
   }
 

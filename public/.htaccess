@@ -1,0 +1,16 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Serve existing static files and directories directly (JS, CSS, images, videos, robots.txt, manifest.json, etc.)
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Internally rewrite known client-side SPA routes to /index.html (HTTP 200, URL preserved)
+  # Unknown routes and missing static assets fall through to a genuine HTTP 404 response
+  RewriteRule ^(services|pricing|contact|blog|faq|about|rentals|car-sale|quiz|programs|biometric-transfer|admin)/?$ /index.html [L,NC]
+</IfModule>
+
+# Serve a clean GoDriveify 404 page while preserving genuine HTTP 404 status
+ErrorDocument 404 /404.html
