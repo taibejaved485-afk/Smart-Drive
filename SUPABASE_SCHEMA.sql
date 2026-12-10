@@ -328,10 +328,16 @@ create table public.blog_posts (
     meta_description text,
     focus_keywords text,
     excerpt text,
+    slug text,
+    category text default 'Safety Guide',
     status text default 'Published',
     scheduled_at text,
     created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
+
+-- Optional migration if blog_posts table already exists in Supabase:
+alter table public.blog_posts add column if not exists slug text;
+alter table public.blog_posts add column if not exists category text default 'Safety Guide';
 
 -- Enable RLS and insert open access policy
 alter table public.blog_posts enable row level security;

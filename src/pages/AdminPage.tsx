@@ -4,10 +4,12 @@ import Footer from '../components/Footer';
 import CTABanner from '../components/CTABanner';
 import SEO from '../components/SEO';
 import AdminOnboardingTour from '../components/AdminOnboardingTour';
-import { Edit, Trash2, Upload, Image as ImageIcon, Plus, X, ArrowLeft, Save, Sparkles, Check, Globe, Copy, ShieldAlert, Mail, AlertCircle, FileSpreadsheet, Car, Sliders, Clock, CheckCircle2, ShieldCheck, Search, ChevronDown, Tag, Bold, Italic, Underline, Link as LinkIcon, AlignLeft, AlignCenter, AlignRight, List, ListOrdered, BookOpen, User, Calendar, Zap, UserCheck, Users, Pilcrow, Star, GripVertical, ArrowUp, ArrowDown, HelpCircle, MessageSquare, Phone } from 'lucide-react';
+import { Edit, Trash2, Upload, Image as ImageIcon, Plus, X, ArrowLeft, Save, Sparkles, Check, Globe, Copy, ShieldAlert, Mail, AlertCircle, AlertTriangle, FileSpreadsheet, Car, Sliders, Clock, CheckCircle2, ShieldCheck, Search, ChevronDown, Tag, Bold, Italic, Underline, Link as LinkIcon, AlignLeft, AlignCenter, AlignRight, List, ListOrdered, BookOpen, User, Calendar, Zap, UserCheck, Users, Pilcrow, Star, GripVertical, ArrowUp, ArrowDown, HelpCircle, MessageSquare, Phone, ExternalLink, Lightbulb } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { RentalCar } from '../data/inventory';
 import EmailMarketingDashboard from '../components/EmailMarketingDashboard';
+import BlogSeoStudioPanel from '../components/BlogSeoStudioPanel';
+import { analyzeBlogSeo, getBlogPostSlug, slugifyBlogTitle, stripBlogMarkdown } from '../utils/blogSeo';
 import { 
   fetchSaleCars, 
   fetchPendingSaleCars, 
@@ -89,6 +91,8 @@ const compressImage = (file: File, maxWidth = 1000, maxHeight = 1000, quality = 
 interface BlogPost {
   id: string;
   title: string;
+  slug?: string;
+  category?: string;
   author: string;
   imageUrl: string;
   content: string;
@@ -281,6 +285,8 @@ export default function AdminPage() {
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [newPost, setNewPost] = useState({ 
     title: '', 
+    slug: '',
+    category: 'Safety Guide',
     author: '', 
     imageUrl: '', 
     content: '', 
@@ -294,11 +300,14 @@ export default function AdminPage() {
     status: 'Draft' as 'Draft' | 'Published' | 'Scheduled',
     scheduledAt: ''
   });
+  const [slugTouched, setSlugTouched] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isSavingPost, setIsSavingPost] = useState(false);
   
   const [blogSearchQuery, setBlogSearchQuery] = useState('');
+  const [blogStatusFilter, setBlogStatusFilter] = useState<'All' | 'Published' | 'Draft' | 'Scheduled'>('All');
   const [editorWorkspaceTab, setEditorWorkspaceTab] = useState<'write' | 'preview'>('write');
+  const [previewMode, setPreviewMode] = useState<'article' | 'card'>('article');
   const [editorAuthorSelectMode, setEditorAuthorSelectMode] = useState<'dropdown' | 'custom'>('dropdown');
   const [activeTab, setActiveTab] = useState<'dashboard' | 'bookings' | 'blogs' | 'dns' | 'rentals' | 'requests' | 'courses' | 'car-sales' | 'instructors' | 'excise' | 'marketing' | 'messages'>('dashboard');
   
@@ -1666,6 +1675,23 @@ export default function AdminPage() {
             return `<div class="blog-layout-card-above flex flex-col gap-4 p-5 bg-[#002060]/5 border border-[#002060]/10 rounded-2xl my-6 text-right" style="direction: rtl;" contenteditable="false"><div class="w-full" contenteditable="false"><img src="${src}" alt="${alt}" class="rounded-xl w-full object-cover max-h-[300px] shadow-sm m-0" /></div><div class="text-slate-700 text-sm leading-relaxed" contenteditable="true"><p>${parseInlineMarkdownToHtml(text)}</p></div></div>`;
           }
         }
+        if (trimmed.startsWith('|=callout-tip=|')) {
+          const tipText = trimmed.substring('|=callout-tip=|'.length);
+          return `<div class="blog-callout-tip my-4 p-4 rounded-xl border-l-4 border-emerald-500 bg-emerald-50 text-emerald-950 text-sm" contenteditable="true"><p>${parseInlineMarkdownToHtml(tipText)}</p></div>`;
+        }
+        if (trimmed.startsWith('|=callout-warn=|')) {
+          const warnText = trimmed.substring('|=callout-warn=|'.length);
+          return `<div class="blog-callout-warn my-4 p-4 rounded-xl border-l-4 border-amber-500 bg-amber-50 text-amber-950 text-sm" contenteditable="true"><p>${parseInlineMarkdownToHtml(warnText)}</p></div>`;
+        }
+        if (trimmed.startsWith('|=faq=|')) {
+          const [q, ...rest] = trimmed.substring('|=faq=|'.length).split('|');
+          const a = rest.join('|');
+          return `<div class="blog-faq-block my-4 p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm" contenteditable="false"><p class="faq-q font-bold text-[#002060] m-0" contenteditable="true">${parseInlineMarkdownToHtml(q || '')}</p><p class="faq-a text-slate-600 mt-1 mb-0" contenteditable="true">${parseInlineMarkdownToHtml(a || '')}</p></div>`;
+        }
+        if (trimmed.startsWith('|=cta-banner=|')) {
+          const [headline, btnLabel, targetUrl] = trimmed.substring('|=cta-banner=|'.length).split('|');
+          return `<div class="blog-cta-block my-4 p-4 rounded-xl bg-[#002060] text-white text-sm flex items-center justify-between gap-3" data-cta-url="${targetUrl || '/pricing'}" data-cta-btn="${btnLabel || 'View Packages'}" contenteditable="false"><p class="cta-headline font-bold m-0" contenteditable="true">${parseInlineMarkdownToHtml(headline || '')}</p><span class="px-3 py-1.5 rounded-full bg-[#FF7112] text-white text-xs font-bold shrink-0">${btnLabel || 'View Packages'}</span></div>`;
+        }
         
         // Unordered list item
         if (trimmed.startsWith('- ')) {
@@ -1771,6 +1797,32 @@ export default function AdminPage() {
           lines.push(`|=layout-card-img-above=|![${alt}](${src})|${text}`);
           return;
         }
+        if (el.classList.contains('blog-callout-tip')) {
+          const p = el.querySelector('p') || el;
+          lines.push(`|=callout-tip=|${cleanInlineStyles(p.innerHTML)}`);
+          return;
+        }
+        if (el.classList.contains('blog-callout-warn')) {
+          const p = el.querySelector('p') || el;
+          lines.push(`|=callout-warn=|${cleanInlineStyles(p.innerHTML)}`);
+          return;
+        }
+        if (el.classList.contains('blog-faq-block')) {
+          const qEl = el.querySelector('.faq-q');
+          const aEl = el.querySelector('.faq-a');
+          const q = qEl ? cleanInlineStyles(qEl.innerHTML) : '';
+          const a = aEl ? cleanInlineStyles(aEl.innerHTML) : '';
+          lines.push(`|=faq=|${q}|${a}`);
+          return;
+        }
+        if (el.classList.contains('blog-cta-block')) {
+          const hEl = el.querySelector('.cta-headline') || el.querySelector('p');
+          const headline = hEl ? cleanInlineStyles(hEl.innerHTML) : 'Book Your Driving Course Today';
+          const btn = el.getAttribute('data-cta-btn') || 'View Packages';
+          const url = el.getAttribute('data-cta-url') || '/pricing';
+          lines.push(`|=cta-banner=|${headline}|${btn}|${url}`);
+          return;
+        }
 
         if (tagName === 'H1' || tagName === 'H2') {
           lines.push(`## ${cleanInlineStyles(el.innerHTML)}`);
@@ -1861,8 +1913,11 @@ export default function AdminPage() {
 
   const startEdit = (post: BlogPost) => {
     setEditingPostId(post.id);
+    setSlugTouched(true);
     setNewPost({
       title: post.title,
+      slug: getBlogPostSlug(post),
+      category: post.category || 'Safety Guide',
       author: post.author,
       imageUrl: post.imageUrl || '',
       content: post.content,
@@ -1994,8 +2049,11 @@ export default function AdminPage() {
 
   const cancelEdit = () => {
     setEditingPostId(null);
+    setSlugTouched(false);
     setNewPost({ 
       title: '', 
+      slug: '',
+      category: 'Safety Guide',
       author: '', 
       imageUrl: '', 
       content: '', 
@@ -2103,6 +2161,47 @@ export default function AdminPage() {
         }
       }
 
+      if (trimmed.startsWith('|=callout-tip=|')) {
+        const tipText = trimmed.substring('|=callout-tip=|'.length);
+        return (
+          <div key={index} className="my-4 p-4 rounded-2xl border-l-4 border-emerald-500 bg-emerald-50/90 text-emerald-950 text-xs sm:text-sm flex items-start gap-2.5">
+            <Lightbulb className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div>{parseInlineMarkdown(tipText)}</div>
+          </div>
+        );
+      }
+
+      if (trimmed.startsWith('|=callout-warn=|')) {
+        const warnText = trimmed.substring('|=callout-warn=|'.length);
+        return (
+          <div key={index} className="my-4 p-4 rounded-2xl border-l-4 border-amber-500 bg-amber-50/90 text-amber-950 text-xs sm:text-sm flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>{parseInlineMarkdown(warnText)}</div>
+          </div>
+        );
+      }
+
+      if (trimmed.startsWith('|=faq=|')) {
+        const [q, ...rest] = trimmed.substring('|=faq=|'.length).split('|');
+        const a = rest.join('|');
+        return (
+          <div key={index} className="my-4 p-4 rounded-2xl border border-slate-200 bg-slate-50">
+            <p className="font-black text-[#002060] text-sm mb-1">{q}</p>
+            <p className="text-slate-600 text-xs sm:text-sm m-0">{a}</p>
+          </div>
+        );
+      }
+
+      if (trimmed.startsWith('|=cta-banner=|')) {
+        const [headline, btnLabel] = trimmed.substring('|=cta-banner=|'.length).split('|');
+        return (
+          <div key={index} className="my-5 p-5 rounded-2xl bg-gradient-to-r from-[#002060] to-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="font-bold text-sm m-0">{headline}</p>
+            <span className="px-4 py-2 rounded-full bg-[#FF7112] text-white text-xs font-black shrink-0 w-fit">{btnLabel || 'View Packages'}</span>
+          </div>
+        );
+      }
+
       if (trimmed.startsWith('## ')) {
         return (
           <h3 key={index} className="text-xl md:text-2xl font-black text-slate-900 mt-6 mb-3 border-b border-gray-100 pb-1.5 font-sans">
@@ -2197,6 +2296,8 @@ export default function AdminPage() {
         const updatedPost: BlogPost = {
           id: String(editingPostId),
           title: newPost.title,
+          slug: getBlogPostSlug({ slug: newPost.slug, title: newPost.title, id: String(editingPostId) }),
+          category: newPost.category || 'Safety Guide',
           author: newPost.author || 'GoDriveify Team',
           imageUrl: finalImageUrl,
           content: currentMarkdown,
@@ -2214,21 +2315,25 @@ export default function AdminPage() {
         success = await upsertBlogPostSupabase(updatedPost);
         if (success) {
           setEditingPostId(null);
+          setSlugTouched(false);
           showToast(`Post updated successfully as ${finalStatus === 'Draft' ? 'Draft' : finalStatus}!`, 'success');
         } else {
           showToast('Failed to update post in Database. Payload may be too large or connection error.', 'error');
         }
       } else {
+        const generatedId = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = Math.random() * 16 | 0;
+          const v = c === 'x' ? r : (r & 0x3 | 0x8);
+          return v.toString(16);
+        });
         const post: BlogPost = {
           title: newPost.title,
+          slug: getBlogPostSlug({ slug: newPost.slug, title: newPost.title, id: generatedId }),
+          category: newPost.category || 'Safety Guide',
           author: newPost.author || 'GoDriveify Team',
           imageUrl: finalImageUrl,
           content: currentMarkdown,
-          id: 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-            const r = Math.random() * 16 | 0;
-            const v = c === 'x' ? r : (r & 0x3 | 0x8);
-            return v.toString(16);
-          }),
+          id: generatedId,
           date: new Date().toLocaleDateString(),
           authorAvatar: newPost.authorAvatar,
           authorRole: newPost.authorRole,
@@ -2260,8 +2365,11 @@ export default function AdminPage() {
       if (Array.isArray(updatedData)) setPosts(updatedData);
 
       // Reset post form
+      setSlugTouched(false);
       setNewPost({ 
         title: '', 
+        slug: '',
+        category: 'Safety Guide',
         author: '', 
         imageUrl: '', 
         content: '', 
@@ -2341,10 +2449,12 @@ export default function AdminPage() {
 
     setNewPost(prev => ({
       ...prev,
+      slug: prev.slug || slugifyBlogTitle(prev.title),
       excerpt: excerptText,
       metaTitle: metaTitleText,
-      metaDescription: excerptText.substring(0, 150),
-      focusKeywords: focusKeywords
+      metaDescription: excerptText.substring(0, 155),
+      focusKeywords: focusKeywords,
+      imageAlt: prev.imageAlt || (prev.title ? `${prev.title} - GoDriveify Driving School` : '')
     }));
 
     showToast('AI Metadata & SEO tags generated instantly!', 'success');
@@ -3467,37 +3577,66 @@ export default function AdminPage() {
                 )}
 
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                  {/* Editor Top Bar Header */}
-                  <div className="bg-slate-50 px-6 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="text-left">
-                      <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                        {editingPostId ? (
-                          <>
-                            <span className="p-1.5 bg-yellow-500/10 text-yellow-600 rounded-lg">
-                              <Edit className="w-5 h-5" />
-                            </span>
-                            Edit Academy Post
-                          </>
-                        ) : (
-                          <>
-                            <span className="p-1.5 bg-[#FF7112]/10 text-[#FF7112] rounded-lg">
-                              <Plus className="w-5 h-5" />
-                            </span>
-                            Create New Article
-                          </>
-                        )}
-                      </h2>
-                      <p className="text-xs text-gray-500 mt-1 font-medium font-sans">Draft guidelines, driver safety tutorials, and license instructions</p>
+                    {/* Editor Top Bar Header */}
+                  <div className="bg-gradient-to-r from-slate-950 via-[#002060] to-slate-900 px-6 py-5 border-b border-slate-800 flex flex-col gap-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="text-left">
+                        <h2 className="text-xl font-black text-white flex items-center gap-2.5">
+                          {editingPostId ? (
+                            <>
+                              <span className="p-1.5 bg-amber-400/20 text-amber-300 rounded-lg border border-amber-400/30">
+                                <Edit className="w-5 h-5" />
+                              </span>
+                              Edit Academy Article
+                            </>
+                          ) : (
+                            <>
+                              <span className="p-1.5 bg-[#FF7112]/20 text-[#FF7112] rounded-lg border border-[#FF7112]/30">
+                                <Plus className="w-5 h-5" />
+                              </span>
+                              Article Publishing Studio
+                            </>
+                          )}
+                        </h2>
+                        <p className="text-xs text-slate-300 mt-1 font-medium font-sans">Write SEO-optimized bilingual driving guides, test tips &amp; local Faisalabad routes</p>
+                      </div>
+
+                      {editingPostId && (
+                        <button 
+                          onClick={cancelEdit} 
+                          className="text-xs font-bold text-white bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" /> Stop Editing
+                        </button>
+                      )}
                     </div>
 
-                    {editingPostId && (
-                      <button 
-                        onClick={cancelEdit} 
-                        className="text-xs font-bold text-[#E05A00] hover:text-white hover:bg-red-655 bg-[#FF7112]/10 border border-[#FF7112]/30 px-3 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" /> Stop Editing
-                      </button>
-                    )}
+                    {/* Live Editor Metrics Strip */}
+                    {(() => {
+                      const seoMetrics = analyzeBlogSeo(newPost);
+                      return (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                          <div className="bg-white/10 border border-white/10 rounded-xl px-3 py-2 text-left">
+                            <p className="text-[9px] uppercase tracking-wider font-bold text-slate-300">Word Count</p>
+                            <p className="text-sm font-black text-white">{seoMetrics.wordCount} <span className="text-[10px] font-normal text-slate-300">words</span></p>
+                          </div>
+                          <div className="bg-white/10 border border-white/10 rounded-xl px-3 py-2 text-left">
+                            <p className="text-[9px] uppercase tracking-wider font-bold text-slate-300">Read Time</p>
+                            <p className="text-sm font-black text-white">{seoMetrics.readTimeMinutes} min</p>
+                          </div>
+                          <div className="bg-white/10 border border-white/10 rounded-xl px-3 py-2 text-left">
+                            <p className="text-[9px] uppercase tracking-wider font-bold text-slate-300">Headings (H2/H3)</p>
+                            <p className="text-sm font-black text-white">{seoMetrics.headingCount}</p>
+                          </div>
+                          <div className="bg-white/10 border border-white/10 rounded-xl px-3 py-2 text-left">
+                            <p className="text-[9px] uppercase tracking-wider font-bold text-slate-300">SEO Score</p>
+                            <p className={`text-sm font-black ${seoMetrics.score >= 75 ? 'text-emerald-300' : seoMetrics.score >= 50 ? 'text-amber-300' : 'text-orange-300'}`}>
+                              {seoMetrics.score}% Ready
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="p-6 space-y-6">
@@ -3509,9 +3648,16 @@ export default function AdminPage() {
                         <input 
                           type="text"
                           className="w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-[#FF7112] focus:border-[#FF7112] outline-none transition font-sans text-base text-gray-900 placeholder:text-gray-400 font-semibold shadow-sm" 
-                          placeholder="e.g. 5 Critical Road Signals Every Pakistani Driver Must Understand ..." 
+                          placeholder="e.g. How to Pass Car Driving Test in Faisalabad (2026 Guide)" 
                           value={newPost.title} 
-                          onChange={e => setNewPost({...newPost, title: e.target.value})} 
+                          onChange={e => {
+                            const val = e.target.value;
+                            setNewPost(prev => ({
+                              ...prev,
+                              title: val,
+                              slug: slugTouched ? prev.slug : slugifyBlogTitle(val),
+                            }));
+                          }} 
                         />
                       </div>
 
@@ -3748,9 +3894,49 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 onClick={() => insertTemplate(`## 🚗 اہم حفاظتی تدابیر\n- سیٹ بیلٹ کا استعمال لازمی بنائیں۔\n- شیشوں کو اپنی سیٹ کے مطابق ایڈجسٹ کریں۔`)}
-                                className="px-2 py-1 text-[9px] font-black text-[#E05A00] bg-[#FF7112]/10 hover:bg-[#FF7112]/20 rounded-lg uppercase tracking-wide cursor-pointer"
+                                className="px-2.5 py-1.5 text-[10px] font-black text-[#E05A00] bg-[#FF7112]/10 hover:bg-[#FF7112]/20 rounded-lg uppercase tracking-wide cursor-pointer"
                               >
                                 + Safety Template
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => insertTemplate(`|=callout-tip=|💡 Pro Tip: Always check mirrors and blind spots before changing lanes on Canal Road.`)}
+                                className="px-2.5 py-1.5 text-[10px] font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer"
+                                title="Insert highlighted Pro Tip box"
+                              >
+                                + Pro Tip
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => insertTemplate(`|=callout-warn=|⚠️ Test Warning: Touching a cone during the Sargodha Road L-Track test results in immediate failure.`)}
+                                className="px-2.5 py-1.5 text-[10px] font-black text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg cursor-pointer"
+                                title="Insert Traffic Rule Warning box"
+                              >
+                                + Warning
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => insertTemplate(`|=faq=|What is the minimum age for a learner driving permit in Punjab?|Applicants must be at least 18 years old with a valid CNIC to apply for a car/motorcycle learner permit at DLIMS Punjab.`)}
+                                className="px-2.5 py-1.5 text-[10px] font-black text-[#002060] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer"
+                                title="Insert SEO FAQ block (generates Google FAQ Schema)"
+                              >
+                                + FAQ Block
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => insertTemplate(`|=cta-banner=|Ready to master manual or automatic driving in Faisalabad?|View Course Packages|/pricing`)}
+                                className="px-2.5 py-1.5 text-[10px] font-black text-white bg-[#002060] hover:bg-slate-900 rounded-lg cursor-pointer"
+                                title="Insert In-Article Booking CTA Banner"
+                              >
+                                + Course CTA
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => insertTemplate(`Explore our [Faisalabad driving course packages](/pricing) or test yourself with our [Driving Theory Quiz](/quiz).`)}
+                                className="px-2.5 py-1.5 text-[10px] font-black text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+                                title="Insert Internal SEO Links"
+                              >
+                                + Internal Link
                               </button>
                             </div>
                           </div>
@@ -3768,14 +3954,65 @@ export default function AdminPage() {
                           />
                         </div>
                       ) : (
-                        <div className="border border-gray-200 rounded-2xl p-6 bg-white min-h-[400px] max-h-[600px] overflow-y-auto font-sans text-left">
-                          <h1 className="text-2xl font-black text-slate-900 mb-4">{newPost.title || 'Untitled Post'}</h1>
-                          {newPost.imageUrl && (
-                            <img src={newPost.imageUrl} alt="" className="w-full h-48 object-cover rounded-xl mb-6 shadow-sm" />
-                          )}
-                          <div className="prose prose-slate max-w-none">
-                            {renderPreviewBlogContent(newPost.content)}
+                        <div className="border border-gray-200 rounded-2xl p-6 bg-slate-50/50 min-h-[400px] max-h-[640px] overflow-y-auto font-sans text-left space-y-5">
+                          <div className="flex items-center justify-between gap-3 border-b border-gray-200 pb-3">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                              {previewMode === 'article' ? 'Full Article Reader View' : 'Blog Grid Card View'}
+                            </span>
+                            <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewMode('article')}
+                                className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${previewMode === 'article' ? 'bg-[#002060] text-white' : 'text-slate-600'}`}
+                              >
+                                Full Article
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewMode('card')}
+                                className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${previewMode === 'card' ? 'bg-[#FF7112] text-white' : 'text-slate-600'}`}
+                              >
+                                Blog Card
+                              </button>
+                            </div>
                           </div>
+
+                          {previewMode === 'card' ? (
+                            <div className="max-w-sm mx-auto bg-white rounded-2xl shadow-md overflow-hidden border border-slate-100">
+                              <div className="relative h-48 bg-slate-100">
+                                <span className="absolute top-3 left-3 bg-[#FF7112] text-white text-[10px] font-black uppercase px-3 py-1 rounded-full">
+                                  {newPost.category || 'Safety Guide'}
+                                </span>
+                                {newPost.imageUrl && (
+                                  <img src={newPost.imageUrl} alt={newPost.imageAlt || newPost.title} className="w-full h-full object-cover" />
+                                )}
+                              </div>
+                              <div className="p-5">
+                                <p className="text-[11px] font-bold text-[#FF7112] uppercase mb-1.5">
+                                  {newPost.category || 'Safety Guide'} • {analyzeBlogSeo(newPost).readTimeMinutes} min read
+                                </p>
+                                <h3 className="text-lg font-bold text-slate-900 mb-2 line-clamp-2">
+                                  {newPost.title || 'Untitled Article'}
+                                </h3>
+                                <p className="text-xs text-slate-500 line-clamp-3">
+                                  {newPost.excerpt || stripBlogMarkdown(newPost.content) || 'Your article summary will appear here...'}
+                                </p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                              <span className="inline-block px-3 py-1 bg-[#FF7112]/10 text-[#E05A00] rounded-full text-[10px] font-black uppercase tracking-widest mb-3">
+                                {newPost.category || 'Safety Guide'}
+                              </span>
+                              <h1 className="text-2xl font-black text-[#002060] mb-4">{newPost.title || 'Untitled Post'}</h1>
+                              {newPost.imageUrl && (
+                                <img src={newPost.imageUrl} alt={newPost.imageAlt || newPost.title} className="w-full h-52 object-cover rounded-xl mb-6 shadow-sm" />
+                              )}
+                              <div className="prose prose-slate max-w-none">
+                                {renderPreviewBlogContent(newPost.content)}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -3783,54 +4020,18 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* Right Column: SEO Assistant & Scheduling */}
+              {/* Right Column: Eye-Catching SEO Ranking Studio & Scheduling */}
               <div className="lg:col-span-3 space-y-6">
-                {/* AI SEO Assistant */}
-                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden text-left">
-                  <div className="bg-slate-900 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-                    <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-[#FF7112]" /> AI SEO ASSISTANT
-                    </h3>
-                    <button 
-                      onClick={handleAutoGenerateSEO}
-                      className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all cursor-pointer"
-                      title="Run AI Autogen"
-                    >
-                      <Zap className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <div className="p-5 space-y-4">
-                    <div>
-                      <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">Meta Title</label>
-                      <input 
-                        type="text" 
-                        className="w-full bg-slate-50 border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-800 focus:ring-1 focus:ring-[#FF7112] outline-none"
-                        placeholder="Optimized title tag..."
-                        value={newPost.metaTitle || ''}
-                        onChange={e => setNewPost({...newPost, metaTitle: e.target.value})}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">Focus Keywords</label>
-                      <input 
-                        type="text" 
-                        className="w-full bg-slate-50 border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-800 focus:ring-1 focus:ring-[#FF7112] outline-none"
-                        placeholder="driving-school, faisalabad, safety..."
-                        value={newPost.focusKeywords || ''}
-                        onChange={e => setNewPost({...newPost, focusKeywords: e.target.value})}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">Meta Description / Excerpt</label>
-                      <textarea 
-                        className="w-full bg-slate-50 border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-800 focus:ring-1 focus:ring-[#FF7112] outline-none min-h-[80px] resize-none"
-                        placeholder="Brief summary for Google results..."
-                        value={newPost.metaDescription || ''}
-                        onChange={e => setNewPost({...newPost, metaDescription: e.target.value})}
-                      />
-                    </div>
-                  </div>
-                </div>
+                <BlogSeoStudioPanel
+                  post={newPost}
+                  onChange={(patch) => {
+                    if (Object.prototype.hasOwnProperty.call(patch, 'slug')) {
+                      setSlugTouched(true);
+                    }
+                    setNewPost(prev => ({ ...prev, ...patch }));
+                  }}
+                  onAutoGenerateSEO={handleAutoGenerateSEO}
+                />
 
                 {/* Scheduling & Publish Flow */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden text-left">
@@ -3889,13 +4090,39 @@ export default function AdminPage() {
             <div className="lg:col-span-12 space-y-8 mt-12 pt-12 border-t border-gray-200">
               {/* Manage Posts List */}
               <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col min-h-[400px]">
-                <div className="mb-4 border-b border-gray-100 pb-3 flex items-center justify-between">
-                  <div>
+                <div className="mb-4 border-b border-gray-100 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="text-left">
                     <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                       <BookOpen className="w-5 h-5 text-[#002060]" />
                       Manage Posts ({posts.length})
                     </h2>
-                    <p className="text-xs text-gray-400 font-sans mt-0.5">Select posts to live edit or permanently delete.</p>
+                    <p className="text-xs text-gray-400 font-sans mt-0.5">Filter, edit, inspect SEO slugs, or open published articles directly.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Search articles..."
+                        value={blogSearchQuery}
+                        onChange={(e) => setBlogSearchQuery(e.target.value)}
+                        className="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-1 focus:ring-[#FF7112] outline-none"
+                      />
+                    </div>
+                    {(['All', 'Published', 'Draft', 'Scheduled'] as const).map((statusOpt) => (
+                      <button
+                        key={statusOpt}
+                        type="button"
+                        onClick={() => setBlogStatusFilter(statusOpt)}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition ${
+                          blogStatusFilter === statusOpt
+                            ? 'bg-[#002060] text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {statusOpt}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -3907,12 +4134,25 @@ export default function AdminPage() {
                   </div>
                 ) : (
                   <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1 flex-grow font-sans text-left">
-                    {posts.map(post => {
+                    {posts
+                      .filter((post) => {
+                        const matchesStatus =
+                          blogStatusFilter === 'All' || (post.status || 'Draft') === blogStatusFilter;
+                        const q = blogSearchQuery.trim().toLowerCase();
+                        const matchesSearch =
+                          !q ||
+                          (post.title || '').toLowerCase().includes(q) ||
+                          (post.category || '').toLowerCase().includes(q) ||
+                          (post.focusKeywords || '').toLowerCase().includes(q);
+                        return matchesStatus && matchesSearch;
+                      })
+                      .map(post => {
                       const isCurrentlyEditing = editingPostId === post.id;
+                      const postSlug = getBlogPostSlug(post);
                       return (
                         <div 
                           key={post.id} 
-                          className={`p-3 rounded-xl border transition flex items-start gap-3 ${
+                          className={`p-3.5 rounded-xl border transition flex items-start gap-3 ${
                             isCurrentlyEditing 
                               ? 'border-yellow-400 bg-yellow-50/40 ring-1 ring-yellow-100' 
                               : 'border-gray-150 hover:border-gray-250 bg-white'
@@ -3920,23 +4160,39 @@ export default function AdminPage() {
                         >
                           <img 
                             src={post.imageUrl || PRESET_IMAGES[0].url} 
-                            alt="" 
-                            className="w-14 h-10 object-cover rounded-lg border border-gray-100 shrink-0 bg-gray-100" 
+                            alt={post.imageAlt || post.title} 
+                            className="w-16 h-12 object-cover rounded-lg border border-gray-100 shrink-0 bg-gray-100" 
                           />
                           <div className="min-w-0 flex-1">
-                            <h3 className="font-bold text-gray-800 text-xs truncate leading-snug">{post.title}</h3>
-                            <p className="text-[10px] text-gray-500 mt-0.5 truncate uppercase font-black tracking-wider shadow-sm inline-block px-1.5 py-0.5 bg-slate-50 border border-slate-100 rounded">By {post.author || 'GoDriveify'}</p>
-                            <div className="flex items-center gap-2 mt-1.5">
-                              <span className="text-[9px] text-gray-400">{post.date}</span>
-                              <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase ${
-                                post.status === 'Published' ? 'bg-emerald-50 text-emerald-600' : 
-                                post.status === 'Scheduled' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-500'
+                            <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-[#FF7112]/10 text-[#E05A00]">
+                                {post.category || 'Safety Guide'}
+                              </span>
+                              <span className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase ${
+                                post.status === 'Published' ? 'bg-emerald-50 text-emerald-700' : 
+                                post.status === 'Scheduled' ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-600'
                               }`}>
                                 {post.status || 'Draft'}
                               </span>
                             </div>
+                            <h3 className="font-bold text-gray-900 text-xs sm:text-sm truncate leading-snug">{post.title}</h3>
+                            <p className="text-[10px] text-slate-400 font-mono truncate mt-0.5">/blog/{postSlug}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[10px] text-gray-500 font-semibold">By {post.author || 'GoDriveify'}</span>
+                              <span className="text-[9px] text-gray-400">• {post.date}</span>
+                            </div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0 self-center">
+                            {post.status === 'Published' && (
+                              <Link
+                                to={`/blog/${postSlug}`}
+                                target="_blank"
+                                title="Open live article URL"
+                                className="p-1.5 text-slate-400 hover:text-[#002060] hover:bg-blue-50 rounded-md transition"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </Link>
+                            )}
                             <button 
                               onClick={() => startEdit(post)} 
                               title="Edit this post"

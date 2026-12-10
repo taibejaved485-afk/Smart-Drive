@@ -10,7 +10,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 const SPA_ROUTE_PATTERN =
-  /^\/(?:(?:services|pricing|contact|blog|faq|about|rentals|car-sale|quiz|programs|biometric-transfer|admin)\/?)?$/i;
+  /^\/(?:(?:services|pricing|contact|faq|about|rentals|car-sale|quiz|programs|biometric-transfer|admin)|blog(?:\/[a-z0-9-]+)?)?\/?$/i;
 
 const STATIC_ASSET_EXT_PATTERN = /\.[a-z0-9]{1,8}$/i;
 
@@ -141,9 +141,10 @@ async function setupVite() {
     app.use(express.static(distPath));
 
     app.get(SPA_ROUTE_PATTERN, (req, res) => {
-      const slug = req.path.replace(/^\/+|\/+$/g, "").toLowerCase();
-      if (slug) {
-        const seoPagePath = path.join(distPath, "_seo", `${slug}.html`);
+      const cleanPath = req.path.replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (cleanPath) {
+        const seoKey = cleanPath.startsWith("blog/") ? "blog" : cleanPath;
+        const seoPagePath = path.join(distPath, "_seo", `${seoKey}.html`);
         res.sendFile(seoPagePath, (err) => {
           if (err) {
             res.sendFile(path.join(distPath, "index.html"));

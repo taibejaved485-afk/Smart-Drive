@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { getBlogPostSlug } from '../utils/blogSeo';
 
 // @ts-ignore
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || import.meta.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dqqlqjloddysncowgadi.supabase.co';
@@ -1178,9 +1179,15 @@ function ensureUUID(id: any): string {
 }
 
 function normalizeDbBlogPost(item: any): any {
+  const slug = getBlogPostSlug({
+    slug: item.slug,
+    title: item.title,
+    id: String(item.id),
+  });
   return {
     id: String(item.id),
     title: item.title,
+    slug,
     author: item.author || 'GoDriveify Team',
     imageUrl: item.image_url || '',
     content: item.content || '',
@@ -1225,9 +1232,10 @@ export async function fetchBlogPostsSupabase(): Promise<any[]> {
 
 export async function upsertBlogPostSupabase(post: any): Promise<boolean> {
   const postUuid = ensureUUID(post.id);
-  
-  // Database object schema (does not contain 'category' column)
-  const dbMapped: any = {
+  const resolvedSlug = getBlogPostSlug({ slug: post.slug, title: post.title, id: postUuid });
+  const resolvedCategory = post.category || 'Safety Guide';
+
+  const baseDbMapped: any = {
     id: postUuid,
     title: post.title,
     author: post.author || 'GoDriveify Team',
@@ -1245,12 +1253,26 @@ export async function upsertBlogPostSupabase(post: any): Promise<boolean> {
     scheduled_at: post.scheduledAt || ''
   };
 
+  const extendedDbMapped: any = {
+    ...baseDbMapped,
+    slug: resolvedSlug,
+    category: resolvedCategory,
+  };
+
   if (supabase) {
     try {
-      const { error } = await supabase
+      let { error } = await supabase
         .from('blog_posts')
-        .upsert([dbMapped], { onConflict: 'id' });
-      
+        .upsert([extendedDbMapped], { onConflict: 'id' });
+
+      // Backward compatibility if live DB table has not added slug/category columns yet
+      if (error && /column|schema cache/i.test(error.message)) {
+        const retry = await supabase
+          .from('blog_posts')
+          .upsert([baseDbMapped], { onConflict: 'id' });
+        error = retry.error;
+      }
+
       if (error) {
         console.warn('Supabase upsertBlogPostSupabase error:', error.message);
         return false;
@@ -1261,28 +1283,29 @@ export async function upsertBlogPostSupabase(post: any): Promise<boolean> {
     }
   }
 
-  // Sync locally on success (keeping 'category' for local layout rendering)
+  // Sync locally on success (preserving slug & category for immediate routing/filtering)
   const localSaved = localStorage.getItem('blogPosts');
   let currentList = localSaved ? JSON.parse(localSaved) : [];
   const idx = currentList.findIndex((p: any) => String(p.id) === String(postUuid) || String(p.id) === String(post.id));
   
   const localPostObj = {
     id: postUuid,
-    title: dbMapped.title,
-    author: dbMapped.author,
-    imageUrl: dbMapped.image_url,
-    content: dbMapped.content,
-    date: dbMapped.date,
-    authorAvatar: dbMapped.author_avatar,
-    authorRole: dbMapped.author_role,
-    imageAlt: dbMapped.image_alt,
-    metaTitle: dbMapped.meta_title,
-    metaDescription: dbMapped.meta_description,
-    focusKeywords: dbMapped.focus_keywords,
-    excerpt: dbMapped.excerpt,
-    status: dbMapped.status,
-    scheduledAt: dbMapped.scheduled_at,
-    category: post.category || 'Safety Guide'
+    title: baseDbMapped.title,
+    slug: resolvedSlug,
+    author: baseDbMapped.author,
+    imageUrl: baseDbMapped.image_url,
+    content: baseDbMapped.content,
+    date: baseDbMapped.date,
+    authorAvatar: baseDbMapped.author_avatar,
+    authorRole: baseDbMapped.author_role,
+    imageAlt: baseDbMapped.image_alt,
+    metaTitle: baseDbMapped.meta_title,
+    metaDescription: baseDbMapped.meta_description,
+    focusKeywords: baseDbMapped.focus_keywords,
+    excerpt: baseDbMapped.excerpt,
+    status: baseDbMapped.status,
+    scheduledAt: baseDbMapped.scheduled_at,
+    category: resolvedCategory
   };
 
   if (idx > -1) {
