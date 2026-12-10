@@ -329,4 +329,18 @@ for (const route of ROUTES) {
   fs.writeFileSync(path.join(seoOutDir, `${route.slug}.html`), routeHtml, 'utf8');
 }
 
-console.log(`Generated ${ROUTES.length} SEO HTML snapshots in dist/_seo/`);
+// 3. Generate article shell snapshot for /blog/:slug without a conflicting /blog canonical
+//    so React sets the exact https://godriveify.com/blog/<slug> canonical on render.
+const blogRoute = ROUTES.find((r) => r.slug === 'blog');
+if (blogRoute) {
+  let blogPostHtml = applySeoToHtml(baseHtml, blogRoute);
+  blogPostHtml = blogPostHtml.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/i, '');
+  blogPostHtml = blogPostHtml.replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>\s*/i, '');
+  blogPostHtml = blogPostHtml.replace(
+    /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:type" content="article" />'
+  );
+  fs.writeFileSync(path.join(seoOutDir, 'blog-post.html'), blogPostHtml, 'utf8');
+}
+
+console.log(`Generated ${ROUTES.length + 1} SEO HTML snapshots in dist/_seo/`);

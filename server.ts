@@ -143,7 +143,7 @@ async function setupVite() {
     app.get(SPA_ROUTE_PATTERN, (req, res) => {
       const cleanPath = req.path.replace(/^\/+|\/+$/g, "").toLowerCase();
       if (cleanPath) {
-        const seoKey = cleanPath.startsWith("blog/") ? "blog" : cleanPath;
+        const seoKey = cleanPath.startsWith("blog/") ? "blog-post" : cleanPath;
         const seoPagePath = path.join(distPath, "_seo", `${seoKey}.html`);
         res.sendFile(seoPagePath, (err) => {
           if (err) {
